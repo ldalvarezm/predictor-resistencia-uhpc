@@ -1,0 +1,12 @@
+﻿F893A4E471F78A24D5F208300512BC8362E45647FCE7EE5DA1183FD93C10E80C  data\raw\kashem_shahjalal\Ultra-High-Performance Concrete (UHPC).zip
+F53A4DE70D9DDF78693B7D1C05242A0453289A6AE4C79BEFA4FD9F675712D328  data\raw\kashem_shahjalal\Ultra-High-Performance Concrete (UHPC)\Data UHPC.xls
+C47B251FD9E52635DB40D693CA33E9D53A185302AC5FAB200FE0B864217A88B4  data\raw\mahjoubi_stevens\The key material properties of ultra-high-performance concrete (UHPC).zip
+14F8B4DFC3611FB80F8A22A8E6257EFADA2FB356B68AFE9FD38999533DA377C3  data\raw\mahjoubi_stevens\The key material properties of ultra-high-performance concrete (UHPC)\Compressive strength.xlsx
+A9A6446492FDD763185C201D83FD960F20A0E85AD3CF3B45530A9AC390FB0BEA  data\raw\mahjoubi_stevens\The key material properties of ultra-high-performance concrete (UHPC)\Flexural strength.xlsx
+5DAACC6E9DBD3798EFC50D43904630BD6DBCC57F5C9FAC23070159A0DEBB5F64  data\raw\mahjoubi_stevens\The key material properties of ultra-high-performance concrete (UHPC)\Mini-slump spread.xlsx
+F97D864F2E85A8475E8462E386736CCA99BE4833CAFEF93F2FDB79C023D49152  data\raw\mahjoubi_stevens\The key material properties of ultra-high-performance concrete (UHPC)\Porosity.xlsx
+A2C266079DEA30EF60A586B35A11C719908757C1D79EDD5EA6CA4802911F7C41  data\raw\unsw_canberra\Global Dataset of UHPC Mix Designs with Supplement.zip
+2B55F09D6F9FBCBBECE8BB39A90560D6EE041D6053B5889CF60AA005C483BEC6  data\raw\unsw_canberra\Global Dataset of UHPC Mix Designs with Supplement\Description (Version-2).docx
+2AA178F73E7D087E660C701A7A43A5062C805A54CEA24B230F3F2B2E4CFC6B75  data\raw\unsw_canberra\Global Dataset of UHPC Mix Designs with Supplement\Readme  (Version-2).txt
+4855968DA13811C2E667511487437540A3A3C89520CA79D1DC93FACCA7B7738E  data\raw\unsw_canberra\Global Dataset of UHPC Mix Designs with Supplement\Summary of Dataset (Version-2).xlsx
+4274DA215FD1884A8C9BE46F1459C2E1DFF44B52AD34B9A529FDA75A5C077D3A  data\raw\unsw_canberra\Global Dataset of UHPC Mix Designs with Supplement\UHPC Dataset  (Version-2).xlsx
