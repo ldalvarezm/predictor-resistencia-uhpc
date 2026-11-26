@@ -18,7 +18,7 @@ Revisión del 25/11/2026 sobre los archivos originales, sin modificarlos. Códig
 ## Decisión provisional (se confirma en la etapa 2)
 
 - UNSW Canberra: dataset principal. Es el único con estudio identificable (permite validar por estudio), curado, varias edades y tamaño de probeta.
-- Kashem: solo como contraste. No tiene columna de estudio y tiene 18 filas duplicadas exactas.
+- Kashem: no se usa como prueba independiente. Tiene 18 filas duplicadas exactas, no trae columna de estudio y el 36.7 % de sus filas coincide con filas de UNSW (etapa 2).
 - Mahjoubi: se excluye de la evaluación. El 41.2 % de sus resistencias tiene 3 o más decimales (indicio de valores generados por un modelo), sus variables no tienen nombre y no trae estudio ni edad.
 
 ## Límites de lo verificado
