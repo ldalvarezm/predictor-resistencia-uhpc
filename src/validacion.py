@@ -263,3 +263,15 @@ def evaluar_anidado(largo, semilla=0, n_trials=40):
                       "RMSE_28d": mt28["RMSE"], "R2_28d": mt28["R2"],
                       **{f"p_{c}": v for c, v in params.items()}})
     return pd.DataFrame(filas)
+
+def ajustar_modelo_final(largo, semilla=0, n_trials=40):
+    """Procedimiento validado: Optuna (validación interna por estudio) con TODO
+    el entrenamiento y reentrenamiento con los mejores hiperparámetros."""
+    params, valor_interno = ajustar_optuna(largo, semilla, n_trials)
+    X = _columnas_xgb(largo)
+    modelo = _xgb_con(params, semilla).fit(X, largo["fc"].to_numpy(float))
+    return modelo, params, valor_interno, list(X.columns)
+
+
+def predecir_xgb(modelo, df, columnas):
+    return modelo.predict(_columnas_xgb(df)[columnas])

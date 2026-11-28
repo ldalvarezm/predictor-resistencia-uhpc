@@ -1,0 +1,16 @@
+{
+ "columnas": [
+  "a_l",
+  "ln_edad",
+  "termico",
+  "autoclave"
+ ],
+ "coeficientes": [
+  -0.720305700936703,
+  0.20432871326135876,
+  0.22917526265290103,
+  0.5076552881365761
+ ],
+ "intercepto": 4.302477259394573,
+ "forma": "ln(fc) = intercepto + coeficientes . columnas"
+}

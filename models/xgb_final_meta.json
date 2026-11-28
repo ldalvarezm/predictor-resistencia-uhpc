@@ -1,0 +1,54 @@
+{
+ "modelo": "XGBRegressor",
+ "hiperparametros": {
+  "n_estimators": 200,
+  "learning_rate": 0.03613091356028669,
+  "max_depth": 6,
+  "min_child_weight": 18,
+  "subsample": 0.6015070491935168,
+  "colsample_bytree": 0.508659556441137,
+  "reg_lambda": 0.1046467360120536
+ },
+ "semilla": 0,
+ "optuna": {
+  "n_trials": 40,
+  "pliegues_internos": 5,
+  "valor_interno_RMSE": 22.73531524794468
+ },
+ "columnas": [
+  "a_l",
+  "f_humo_silice",
+  "f_ceniza",
+  "f_escoria",
+  "f_otras_puzolanas",
+  "f_finos_otros",
+  "arena_lig",
+  "sp_pct_ligante",
+  "fibra_lig",
+  "fibra_aspecto",
+  "fibra_resist_MPa",
+  "curado_T_C",
+  "curado_humedad_pct",
+  "curado_presion_MPa",
+  "probeta_a_mm",
+  "probeta_h_mm",
+  "edad_d",
+  "curado_familia_ambiente",
+  "curado_familia_termico",
+  "curado_familia_autoclave",
+  "fibra_grupo_acero",
+  "fibra_grupo_no_acero",
+  "fibra_grupo_sin_fibra",
+  "probeta_forma_cubo",
+  "probeta_forma_prisma",
+  "probeta_forma_cilindro"
+ ],
+ "entrenamiento": {
+  "pares": 3132,
+  "estudios": 133,
+  "conjuntos": [
+   "entrenamiento"
+  ],
+  "sha256_split_estudios": "af0f21f256fc062fbee2e6c0e1290c83b276ffe342e1c9e042f7fc4d7f4854e1"
+ }
+}
