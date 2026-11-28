@@ -128,3 +128,33 @@ def evaluar(largo, esquema, semilla, n_estimators=300):
                               "modelo": modelo, "subconjunto": nombre, "n": int(m.sum()),
                               **metricas(y[m], p[m])})
     return pd.DataFrame(filas)
+
+def evaluar_rf(largo, esquema, semilla, excluir=(), quitar_entren=None, n_estimators=300):
+    """Random Forest con hiperparámetros fijos.
+    excluir: columnas de entrada a quitar (ablación).
+    quitar_entren: función que marca filas de ENTRENAMIENTO a descartar
+    (sensibilidad); la validación nunca se modifica."""
+    filas = []
+    for k, (a, b) in enumerate(particiones(largo, esquema, 5, semilla)):
+        tr, va = largo.iloc[a], largo.iloc[b]
+        if quitar_entren is not None:
+            tr = tr[~quitar_entren(tr)]
+        Xtr = matriz_modelo(tr).drop(columns=list(excluir), errors="ignore")
+        Xva = matriz_modelo(va).drop(columns=list(excluir), errors="ignore")
+        rf = RandomForestRegressor(n_estimators=n_estimators, min_samples_leaf=2,
+                                   max_features=0.5, n_jobs=-1, random_state=semilla)
+        rf.fit(Xtr, tr["fc"].to_numpy(float))
+        p = rf.predict(Xva)
+        y = va["fc"].to_numpy(float)
+        marc = va["estudio_masa_atipica"].to_numpy(bool)
+        subconj = {"todas": np.ones(len(va), bool),
+                   "28d": (va["edad_d"] == 28).to_numpy(),
+                   "estudio_marcado": marc,
+                   "estudio_no_marcado": ~marc}
+        for nombre, m in subconj.items():
+            if m.sum() < 5:
+                continue
+            filas.append({"esquema": esquema, "semilla": semilla, "pliegue": k,
+                          "subconjunto": nombre, "n": int(m.sum()),
+                          **metricas(y[m], p[m])})
+    return pd.DataFrame(filas)

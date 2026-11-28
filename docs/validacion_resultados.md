@@ -36,3 +36,46 @@ Variables del RF: razones y fracciones, edad, curado, fibra (grupo, resistencia,
 - Los pliegues por estudio son desiguales (resistencia media de 116 a 146 MPa; el pliegue 3 contiene la mayoría de los pares de autoclave).
 - No se ha medido todavía el efecto de los estudios marcados ni de las variables de probeta.
 - Los resultados son del entrenamiento; la prueba reservada se usará una sola vez, al final.
+
+## Sensibilidad (esquema por estudio, 5 semillas por 5 pliegues, RF con hiperparámetros fijos)
+
+Fecha: 28/11/2026. Resultados: reports/sensibilidad_inicial.csv. Tres configuraciones: RF completo, RF sin las variables de probeta (decisión 5) y RF entrenado sin los estudios marcados por masa (decisión 10). La validación nunca se modifica.
+
+| Configuración | Todas | 28 días | Estudios marcados | Estudios no marcados |
+|---|---|---|---|---|
+| RF completo | 23.82 | 25.85 | 24.33 (R2 -0.18) | 23.71 (R2 0.67) |
+| Sin probeta | 24.32 | 26.36 | 22.83 (R2 -0.03) | 24.47 (R2 0.65) |
+| Sin estudios marcados en entrenamiento | 24.19 | 26.59 | 23.78 (R2 -0.10) | 24.18 (R2 0.65) |
+
+RMSE en MPa. Las cifras de estudios marcados salen de 21 evaluaciones (en 4 el pliegue tenía menos de 5 pares de estudios marcados).
+
+Diferencia pareada respecto del RF completo (misma semilla y pliegue; positivo = peor):
+| Configuración | Subconjunto | Diferencia media (desv.) | Evaluaciones peores |
+|---|---|---|---|
+| Sin probeta | todas | +0.49 (0.89) | 18 de 25 |
+| Sin probeta | 28 días | +0.52 (1.27) | 19 de 25 |
+| Sin probeta | no marcados | +0.77 (0.88) | 21 de 25 |
+| Sin probeta | marcados | -1.50 (2.86) | 6 de 21 |
+| Sin marcados | todas | +0.37 (0.72) | 17 de 25 |
+| Sin marcados | 28 días | +0.74 (0.81) | 21 de 25 |
+| Sin marcados | no marcados | +0.47 (0.76) | 17 de 25 |
+| Sin marcados | marcados | -0.54 (1.00) | 6 de 21 |
+
+Variabilidad: el RMSE medio por semilla va de 23.39 a 24.66 (todas; desviación 0.52) y de 25.52 a 26.53 (28 días; desviación 0.40). Entre pliegues (semilla 0) la desviación es 3.35 y 4.01.
+
+## Expectativas escritas antes de ver los resultados
+1. Error mayor en los estudios marcados: se cumple en el RMSE (24.33 contra 23.71) y el R2 es negativo.
+2. Entrenar sin los marcados mejora menos de 1 MPa o nada: sale ligeramente peor (+0.47 sobre los no marcados).
+3. Quitar la probeta empeora poco o nada: empeora +0.49 (todas).
+4. Diferencias pareadas menores de 1 MPa y de signo consistente: se cumple en tamaño; el signo es consistente en los no marcados y mixto en los marcados.
+
+## Lectura
+- Sobre los estudios marcados el modelo no tiene habilidad (R2 negativo). Por el R2, su dispersión de resistencia es menor (unos 22 MPa de desviación contra unos 41; cálculo aproximado a partir de las medias). Esto no prueba que sus datos estén mal.
+- Entrenar sin esos estudios no ayuda: se conservan (decisión 10).
+- Quitar la probeta empeora un poco: se conserva como control (decisión 5). No se distingue entre efecto físico del tamaño y correlación con prácticas de laboratorio.
+- Las diferencias (0.4 a 0.8 MPa) son menores que la variación entre pliegues (3.4 a 4.0) y del orden de la variación entre semillas (0.4 a 0.5); no se interpretan como efectos firmes.
+
+## Límites
+- Las 25 evaluaciones no son independientes (mismos datos en todas las semillas); los conteos de evaluaciones peores no son una prueba de significación.
+- Con menos columnas, max_features=0.5 elige un número distinto de variables por división, lo que puede explicar parte de la diferencia sin probeta.
+- Son resultados del entrenamiento; la prueba sigue sin tocarse.
