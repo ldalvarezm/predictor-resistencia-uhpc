@@ -71,7 +71,43 @@ cs_1d, cs_3d, cs_7d, cs_14d, cs_21d, cs_28d, cs_56d, cs_90d. Formato ancho; pasa
 - La masa atípica de varios estudios no se explica por el aditivo; la sospecha (agregado) no está comprobada.
 - Kashem se solapa 36.7 % con UNSW y no se usa como prueba externa.
 
-## Pendiente
+## Pendiente al cierre de la etapa 3 (ver las secciones posteriores)
 - Etapa 4: definir qué se considera UHPC sin filtrar por la resistencia; explorar la cola alta; revisar Ref-139 y el diámetro mínimo de fibra.
 - Etapa 5: razones (agua/ligante, fracciones de adiciones, arena/ligante), agrupar adiciones raras.
 - Etapa 6: análisis de sensibilidad con y sin estudios marcados.
+
+## Variables derivadas y marcas (etapa 5)
+
+Fecha: 28/11/2026. Código: src/variables.py (función agregar_variables); notebooks/06_variables_derivadas.ipynb.
+La función solo lee variables de entrada: al eliminar las columnas cs_* y recalcular, las 15 columnas nuevas salen idénticas. Las marcas son booleanas, sin valores vacíos.
+Estadísticos abajo: conjunto de entrenamiento (1735 mezclas).
+
+Ligante = cemento + humo de sílice, ceniza, escoria, metacaolín, cascarilla de arroz, vidrio y nanosílice. Cuarzo, caliza y relleno se tratan como inertes (criterio, no dato).
+
+| Variable | Definición | Entrenamiento (mediana; p95; máximo) |
+|---|---|---|
+| ligante | kg/m3 según el encabezado; ver límites | |
+| a_l | agua / ligante | 0.170; 0.246; 0.75 |
+| f_humo_silice | humo de sílice / ligante | 0.171; 0.251; 0.455 |
+| f_ceniza | ceniza / ligante | 0; 0.383; 0.600 |
+| f_escoria | (GGBFS + escoria) / ligante | 0; 0.300; 0.696 |
+| f_otras_puzolanas | (metacaolín + cascarilla + vidrio + nanosílice) / ligante | 0; 0.265; 0.645 |
+| f_finos_otros | (caliza + cuarzo + relleno + nano no cementantes) / ligante | 0; 0.495; 3.167 |
+| arena_lig | arena / ligante | 0.894; 1.45; 4.167 |
+| sp_pct_ligante | 100 x aditivo / ligante (masa de producto, no de sólidos); 8 vacíos | 2.67; 5.6; 11.6 |
+| fibra_lig | fibra / ligante; 0 si no hay fibra (cero estructural, interpretación) | 0.083; 0.218; 0.532 |
+| fibra_aspecto | largo / diámetro; vacío sin fibra o sin dimensiones (9 mezclas con fibra sin valor, estudios 40, 108 y 163) | 65; 565; 3226 |
+| fibra_grupo | acero 1061, no_acero 116 (sintética y carbono), sin_fibra 558 | |
+
+- Los valores extremos se concentran en pocos estudios: finos y arena (estudios 3, 41, 57 y 106), aditivo (139 y 57), fibra (105, 46, 3 y 57). Los estudios 3 y 139 ya están marcados por masa; 41, 57 y 106 no, y su masa total no se comprobó. Causa sin confirmar (escala o mezclas con mucho relleno). Se mide con el análisis de sensibilidad de la validación.
+- fibra_aspecto es bimodal: acero (mediana 65) y sintéticas (p95 565). El máximo coincide con la fibra sintética dudosa de 0.0031 mm. Se conserva fibra_grupo para separarlas.
+
+### Marcas
+| Marca | Regla | Entrenamiento | Prueba |
+|---|---|---|---|
+| a_l_alto | a/l mayor que 0.30 | 47 | 6 |
+| estudio_masa_atipica | estudio con al menos 5 mezclas y más del 50 % con masa fuera de 2000-2800 kg/m3 | 169 | 8 |
+| fibra_diam_dudosa | acero con diámetro menor que 0.1 mm, o cualquier fibra menor que 0.005 mm (filas 200 y 288) | 2 | 0 |
+- Los umbrales son convenciones propias. Su efecto se mide con un análisis de sensibilidad, no se aplica ningún filtro.
+- La regla por estudio marca 10 estudios: 3, 14, 50, 63, 88, 103, 126, 139, 155 y 156. El 88 está en la prueba (8 mezclas). La regla usa solo masas (entradas) de todos los estudios y no usa resistencias.
+- Marcas ya existentes: marca_masa_atipica 166 entrenamiento y 12 prueba; sin_arena 30 y 37; fibra_inferida 7 y 0; duplicado_exacto 9 y 0.
