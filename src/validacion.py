@@ -158,3 +158,47 @@ def evaluar_rf(largo, esquema, semilla, excluir=(), quitar_entren=None, n_estima
                           "subconjunto": nombre, "n": int(m.sum()),
                           **metricas(y[m], p[m])})
     return pd.DataFrame(filas)
+
+import xgboost as xgb
+import lightgbm as lgb
+
+def _modelo(nombre, semilla):
+    """Hiperparámetros fijos, iguales para todas las repeticiones (sin ajuste)."""
+    if nombre == "RF":
+        return RandomForestRegressor(n_estimators=300, min_samples_leaf=2, max_features=0.5,
+                                     n_jobs=-1, random_state=semilla)
+    if nombre == "XGB":
+        return xgb.XGBRegressor(n_estimators=400, learning_rate=0.05, max_depth=5,
+                                min_child_weight=3, subsample=0.8, colsample_bytree=0.8,
+                                reg_lambda=1.0, tree_method="hist", n_jobs=-1,
+                                random_state=semilla)
+    if nombre == "LGBM":
+        return lgb.LGBMRegressor(n_estimators=400, learning_rate=0.05, num_leaves=31,
+                                 min_child_samples=10, subsample=0.8, subsample_freq=1,
+                                 colsample_bytree=0.8, reg_lambda=1.0, n_jobs=-1,
+                                 random_state=semilla, verbose=-1)
+    raise ValueError(nombre)
+
+def evaluar_modelos(largo, esquema, semilla, nombres=("RF", "XGB", "LGBM")):
+    """Evalúa varios modelos en los mismos pliegues. Los vacíos se dejan como vacíos."""
+    filas = []
+    for k, (a, b) in enumerate(particiones(largo, esquema, 5, semilla)):
+        tr, va = largo.iloc[a], largo.iloc[b]
+        Xtr, Xva = matriz_modelo(tr), matriz_modelo(va)
+        for X in (Xtr, Xva):
+            X.columns = [c.replace("=", "_") for c in X.columns]
+        y = va["fc"].to_numpy(float)
+        marc = va["estudio_masa_atipica"].to_numpy(bool)
+        subconj = {"todas": np.ones(len(va), bool),
+                   "28d": (va["edad_d"] == 28).to_numpy(),
+                   "estudio_marcado": marc,
+                   "estudio_no_marcado": ~marc}
+        for nombre in nombres:
+            p = _modelo(nombre, semilla).fit(Xtr, tr["fc"].to_numpy(float)).predict(Xva)
+            for sub, m in subconj.items():
+                if m.sum() < 5:
+                    continue
+                filas.append({"esquema": esquema, "semilla": semilla, "pliegue": k,
+                              "modelo": nombre, "subconjunto": sub, "n": int(m.sum()),
+                              **metricas(y[m], p[m])})
+    return pd.DataFrame(filas)

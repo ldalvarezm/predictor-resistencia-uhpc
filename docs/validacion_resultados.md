@@ -79,3 +79,46 @@ Variabilidad: el RMSE medio por semilla va de 23.39 a 24.66 (todas; desviación 
 - Las 25 evaluaciones no son independientes (mismos datos en todas las semillas); los conteos de evaluaciones peores no son una prueba de significación.
 - Con menos columnas, max_features=0.5 elige un número distinto de variables por división, lo que puede explicar parte de la diferencia sin probeta.
 - Son resultados del entrenamiento; la prueba sigue sin tocarse.
+
+## Comparación de modelos (tres esquemas, 5 semillas por 5 pliegues, hiperparámetros fijos)
+
+Fecha: 28/11/2026. Resultados: reports/modelos_iniciales.csv. Código: src/validacion.py (evaluar_modelos). Mismas variables y mismos pliegues para los tres modelos.
+Hiperparámetros fijos, sin ajuste. RF: 300 árboles, hojas de al menos 2, máx. variables 0.5. XGBoost: 400 árboles, tasa 0.05, profundidad 5, peso mínimo 3, submuestra 0.8, columnas 0.8, lambda 1. LightGBM: 400 árboles, tasa 0.05, 31 hojas, mínimo 10 por hoja, submuestra 0.8, columnas 0.8, lambda 1.
+
+RMSE medio en MPa (todas las edades) / 28 días:
+| Esquema | RF | XGBoost | LightGBM |
+|---|---|---|---|
+| Aleatoria | 12.20 / 14.21 | 10.84 / 12.67 | 10.19 / 11.82 |
+| Por mezcla | 13.70 / 15.31 | 13.22 / 14.71 | 12.70 / 14.06 |
+| Por estudio | 23.82 / 25.85 | 23.85 / 25.36 | 23.91 / 25.38 |
+
+R2 por estudio: 0.66 en los tres (todas las edades); 0.50, 0.51 y 0.51 a 28 días.
+
+Diferencia pareada respecto del RF, por estudio (positivo = peor):
+| Modelo | Subconjunto | Diferencia media (desv.) | Evaluaciones peores |
+|---|---|---|---|
+| XGBoost | todas | +0.03 (1.44) | 14 de 25 |
+| XGBoost | 28 días | -0.49 (1.43) | 10 de 25 |
+| XGBoost | no marcados | +0.24 (1.54) | 17 de 25 |
+| XGBoost | marcados | -1.71 (3.65) | 6 de 21 |
+| LightGBM | todas | +0.09 (1.45) | 14 de 25 |
+| LightGBM | 28 días | -0.46 (1.43) | 11 de 25 |
+| LightGBM | no marcados | +0.32 (1.48) | 14 de 25 |
+| LightGBM | marcados | -2.57 (4.28) | 5 de 21 |
+
+RMSE por pliegue por estudio (semilla 0, todas las edades): RF 23.3, 29.7, 21.1, 23.4, 22.0; XGBoost 22.0, 30.8, 22.6, 21.3, 21.6; LightGBM 22.7, 30.0, 22.2, 22.0, 21.3.
+
+## Expectativas escritas antes de ver los resultados
+1. Por estudio, XGBoost y LightGBM a menos de 1.5 MPa del RF: se cumple (0.03 y 0.09).
+2. En validación aleatoria, al menos uno iguala o mejora al RF: se cumple (LightGBM 10.19, XGBoost 10.84).
+3. Ningún modelo baja de 20 MPa de RMSE por estudio: se cumple para el promedio (23.8 a 23.9). Las mejores evaluaciones individuales (17.7 a 18.5 de 25) sí bajan; se atribuyen a la composición de los pliegues, sin verificar.
+
+## Lectura
+- Con validación por estudio los tres modelos son indistinguibles. El límite está en la información disponible y en cuántos estudios nuevos aparecen, no en el algoritmo.
+- La ventaja del boosting sobre el RF es de 16.5 % en validación aleatoria (LightGBM), 7.3 % por mezcla y -0.4 % por estudio. Elegir por validación aleatoria habría sobrestimado la mejora.
+- A 28 días la diferencia pareada (-0.5 MPa) es menor que su desviación (1.4); se interpreta como ruido.
+
+## Límites
+- Las 25 evaluaciones no son independientes; las diferencias de menos de 1 MPa no se interpretan.
+- Los hiperparámetros no se han ajustado: el resultado puede cambiar con ajuste, y se medirá con validación anidada.
+- Son resultados del entrenamiento; la prueba sigue sin tocarse.
