@@ -79,3 +79,52 @@ def metricas(y, p):
     return {"RMSE": float(np.sqrt(np.mean((y - p) ** 2))),
             "R2": float(1 - np.sum((y - p) ** 2) / ss),
             "MAE": float(np.mean(np.abs(y - p)))}
+
+from sklearn.ensemble import RandomForestRegressor
+
+# --- Modelo de la etapa 6: variables y evaluación ---
+COLS_NUM = ["a_l", "f_humo_silice", "f_ceniza", "f_escoria", "f_otras_puzolanas",
+            "f_finos_otros", "arena_lig", "sp_pct_ligante", "fibra_lig", "fibra_aspecto",
+            "fibra_resist_MPa", "curado_T_C", "curado_humedad_pct", "curado_presion_MPa",
+            "probeta_a_mm", "probeta_h_mm", "edad_d"]
+CATEGORIAS = {"curado_familia": ["ambiente", "termico", "autoclave"],
+              "fibra_grupo": ["acero", "no_acero", "sin_fibra"],
+              "probeta_forma": ["cubo", "prisma", "cilindro"]}
+
+
+def matriz_modelo(df):
+    """Variables de entrada del Random Forest. Los vacíos se dejan como vacíos."""
+    X = df[COLS_NUM].apply(pd.to_numeric, errors="coerce").astype(float).copy()
+    for col, cats in CATEGORIAS.items():
+        s = df[col].astype("string")
+        for c in cats:
+            X[f"{col}={c}"] = (s == c).fillna(False).to_numpy(float)
+    return X
+
+
+def evaluar(largo, esquema, semilla, n_estimators=300):
+    """Línea base y Random Forest (hiperparámetros fijos) en los 5 pliegues."""
+    filas = []
+    for k, (a, b) in enumerate(particiones(largo, esquema, 5, semilla)):
+        tr, va = largo.iloc[a], largo.iloc[b]
+        y = va["fc"].to_numpy(float)
+
+        p_base = predecir_base(ajustar_base(tr), va)
+
+        rf = RandomForestRegressor(n_estimators=n_estimators, min_samples_leaf=2,
+                                   max_features=0.5, n_jobs=-1, random_state=semilla)
+        rf.fit(matriz_modelo(tr), tr["fc"].to_numpy(float))
+        p_rf = rf.predict(matriz_modelo(va))
+
+        compartida = va["grupo_mezcla"].isin(set(tr["grupo_mezcla"])).to_numpy()
+        subconj = {"todas": np.ones(len(va), bool),
+                   "28d": (va["edad_d"] == 28).to_numpy(),
+                   "sin_mezcla_compartida": ~compartida}
+        for modelo, p in [("base", p_base), ("RF", p_rf)]:
+            for nombre, m in subconj.items():
+                if m.sum() < 5:
+                    continue
+                filas.append({"esquema": esquema, "semilla": semilla, "pliegue": k,
+                              "modelo": modelo, "subconjunto": nombre, "n": int(m.sum()),
+                              **metricas(y[m], p[m])})
+    return pd.DataFrame(filas)
