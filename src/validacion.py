@@ -202,3 +202,64 @@ def evaluar_modelos(largo, esquema, semilla, nombres=("RF", "XGB", "LGBM")):
                               "modelo": nombre, "subconjunto": sub, "n": int(m.sum()),
                               **metricas(y[m], p[m])})
     return pd.DataFrame(filas)
+
+import optuna
+
+
+def _xgb_con(params, semilla):
+    return xgb.XGBRegressor(tree_method="hist", n_jobs=-1, random_state=semilla, **params)
+
+
+def _sugerir(trial):
+    return {"n_estimators": trial.suggest_int("n_estimators", 200, 800, step=100),
+            "learning_rate": trial.suggest_float("learning_rate", 0.02, 0.2, log=True),
+            "max_depth": trial.suggest_int("max_depth", 3, 8),
+            "min_child_weight": trial.suggest_int("min_child_weight", 1, 20),
+            "subsample": trial.suggest_float("subsample", 0.6, 1.0),
+            "colsample_bytree": trial.suggest_float("colsample_bytree", 0.5, 1.0),
+            "reg_lambda": trial.suggest_float("reg_lambda", 0.1, 20.0, log=True)}
+
+
+def _columnas_xgb(df):
+    X = matriz_modelo(df)
+    X.columns = [c.replace("=", "_") for c in X.columns]
+    return X
+
+
+def ajustar_optuna(tr, semilla=0, n_trials=40, n_splits=5):
+    """Busca hiperparámetros SOLO con 'tr', validando por estudio (interno)."""
+    X = _columnas_xgb(tr)
+    y = tr["fc"].to_numpy(float)
+    grupos = tr["estudio_id"].to_numpy()
+    cv = list(GroupKFold(n_splits, shuffle=True, random_state=semilla).split(X, y, grupos))
+
+    def objetivo(trial):
+        params = _sugerir(trial)
+        err = []
+        for a, b in cv:
+            p = _xgb_con(params, semilla).fit(X.iloc[a], y[a]).predict(X.iloc[b])
+            err.append(np.sqrt(np.mean((y[b] - p) ** 2)))
+        return float(np.mean(err))
+
+    optuna.logging.set_verbosity(optuna.logging.WARNING)
+    est = optuna.create_study(direction="minimize",
+                              sampler=optuna.samplers.TPESampler(seed=semilla))
+    est.optimize(objetivo, n_trials=n_trials)
+    return est.best_params, est.best_value
+
+
+def evaluar_anidado(largo, semilla=0, n_trials=40):
+    """Validación anidada por estudio: Optuna solo ve el entrenamiento externo."""
+    filas = []
+    for k, (a, b) in enumerate(particiones(largo, "estudio", 5, semilla)):
+        tr, va = largo.iloc[a], largo.iloc[b]
+        params, interno = ajustar_optuna(tr, semilla, n_trials)
+        p = _xgb_con(params, semilla).fit(_columnas_xgb(tr), tr["fc"].to_numpy(float)) \
+            .predict(_columnas_xgb(va))
+        y = va["fc"].to_numpy(float)
+        m28 = (va["edad_d"] == 28).to_numpy()
+        mt, mt28 = metricas(y, p), metricas(y[m28], p[m28])
+        filas.append({"pliegue": k, "rmse_interno": interno, "RMSE": mt["RMSE"], "R2": mt["R2"],
+                      "RMSE_28d": mt28["RMSE"], "R2_28d": mt28["R2"],
+                      **{f"p_{c}": v for c, v in params.items()}})
+    return pd.DataFrame(filas)

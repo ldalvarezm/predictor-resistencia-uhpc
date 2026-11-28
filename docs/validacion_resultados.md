@@ -122,3 +122,49 @@ RMSE por pliegue por estudio (semilla 0, todas las edades): RF 23.3, 29.7, 21.1,
 - Las 25 evaluaciones no son independientes; las diferencias de menos de 1 MPa no se interpretan.
 - Los hiperparámetros no se han ajustado: el resultado puede cambiar con ajuste, y se medirá con validación anidada.
 - Son resultados del entrenamiento; la prueba sigue sin tocarse.
+
+## Ajuste de hiperparámetros con Optuna (validación anidada por estudio)
+
+Fecha: 28/11/2026. Modelo: XGBoost, elegido por el usuario antes de ajustar (los tres algoritmos empatan por estudio). Resultados: reports/xgb_anidado.csv. Código: src/validacion.py (ajustar_optuna, evaluar_anidado).
+Procedimiento: para cada uno de los 5 pliegues externos por estudio (semilla 0), Optuna busca hiperparámetros viendo solo el entrenamiento externo (40 intentos, 5 pliegues internos por estudio) y se evalúa en el pliegue externo. Duración: 260 segundos.
+Rangos de búsqueda: n_estimators 200-800, learning_rate 0.02-0.2, max_depth 3-8, min_child_weight 1-20, subsample 0.6-1.0, colsample_bytree 0.5-1.0, reg_lambda 0.1-20.
+
+RMSE en MPa por pliegue externo:
+| Pliegue | Fijo | Anidado | Interno | Fijo 28 d | Anidado 28 d |
+|---|---|---|---|---|---|
+| 0 | 22.03 | 23.02 | 23.98 | 23.68 | 24.50 |
+| 1 | 30.80 | 29.15 | 21.39 | 32.75 | 31.06 |
+| 2 | 22.56 | 21.72 | 24.25 | 23.71 | 22.73 |
+| 3 | 21.31 | 21.34 | 23.83 | 24.15 | 24.07 |
+| 4 | 21.62 | 20.89 | 24.75 | 19.98 | 19.84 |
+| Media | 23.67 | 23.22 | 23.64 | 24.85 | 24.44 |
+
+Diferencia anidado menos fijo: -0.44 MPa (-0.41 a 28 días), con desviación de unos 1.0 entre pliegues; mejora en 3 de 5 pliegues.
+
+Hiperparámetros elegidos por pliegue (n_estimators; learning_rate; max_depth; min_child_weight; subsample; colsample_bytree; reg_lambda):
+| Pliegue | n_est | lr | prof. | mcw | subs. | colsample | lambda |
+|---|---|---|---|---|---|---|---|
+| 0 | 600 | 0.024 | 7 | 17 | 0.723 | 0.580 | 1.010 |
+| 1 | 500 | 0.029 | 7 | 2 | 0.748 | 0.605 | 0.288 |
+| 2 | 600 | 0.023 | 7 | 14 | 0.684 | 0.564 | 0.532 |
+| 3 | 200 | 0.041 | 4 | 14 | 0.658 | 0.668 | 0.312 |
+| 4 | 200 | 0.030 | 7 | 14 | 0.711 | 0.865 | 0.648 |
+
+## Expectativas escritas antes de ver los resultados
+1. RMSE anidado a menos de 1 MPa del fijo: se cumple (-0.44).
+2. max_depth con al menos tres valores distintos entre pliegues: no se cumple (7, 7, 7, 4, 7).
+3. Error interno menor que el externo en general: no se cumple (solo en el pliegue 1; en los otros cuatro el interno es mayor).
+
+## Lectura
+- La mejora del ajuste (-0.44 MPa) no se distingue de cero con 5 pliegues y una semilla (desviación entre pliegues de 1.0; entre semillas, unos 0.5).
+- Cuatro de cinco pliegues eligen profundidad 7, tasa de aprendizaje baja (0.023 a 0.041) y mucho muestreo (subsample 0.66 a 0.75).
+- subsample, colsample_bytree y reg_lambda caen cerca del límite inferior de su rango. El rango no se amplía después de ver el resultado.
+- El pliegue externo difícil (el 1) domina más que el sesgo de selección de hiperparámetros.
+
+## Decisión sobre el modelo final (pendiente de confirmación del usuario)
+Criterio: el modelo final se produce con el mismo procedimiento que se validó (Optuna, 40 intentos, validación interna por estudio, semilla 0), aplicado a todo el entrenamiento. La evidencia de que ajustar ayude es débil; la elección se basa en la coherencia del procedimiento. La cifra de desarrollo del README es la anidada (23.22 MPa).
+
+## Límites
+- Una sola semilla y una sola partición externa.
+- El rango de búsqueda pudo limitar el resultado.
+- Son resultados del entrenamiento; la prueba sigue sin tocarse.
