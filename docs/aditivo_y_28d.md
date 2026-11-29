@@ -34,5 +34,40 @@ Importancia por grupo: media del valor absoluto de la contribución SHAP del gru
 - Hipótesis 2 (sin comprobar): el aditivo es masa de producto y un producto líquido suele aportar agua que no figura en la columna de agua; más aditivo implicaría un a/l efectivo mayor. El dataset no informa el contenido de sólidos.
 - Decisión: el modelo no se modifica. En la app y en el README el aditivo no se presentará como "más aditivo baja la resistencia"; se presenta como variable que el modelo usa, con su advertencia.
 
-## Pendiente
-- Comprobar la hipótesis 1 (correlaciones dentro del estudio con el ligante y con las masas) y la hipótesis 2 (regresión con efectos fijos por estudio, con una fracción de agua del aditivo supuesta).
+## Comprobación de las hipótesis (etapa 8, paso 4)
+
+Fecha: 30/11/2026. 1645 pares a 28 días, 131 estudios (entrenamiento). Código: notebooks/13_aditivo_y_28d.ipynb, celdas 5 a 7.
+
+Correlaciones dentro del estudio (Spearman; estudios con 5 o más mezclas y 3 o más valores distintos de ambas variables):
+| Par | Estudios | Mediana | Negativos |
+|---|---|---|---|
+| Aditivo (% del ligante) contra ligante | 49 | -0.78 | 35 |
+| a/l contra ligante | 46 | -0.94 | 39 |
+| Aditivo en kg/m3 contra agua | 22 | +0.11 | 10 |
+| Aditivo en kg/m3 contra ligante | 29 | +0.70 | 4 |
+
+Regresión con efectos fijos por estudio (variables restadas de su media por estudio; MPa por +0.1 de a/l, de fibra/ligante y de fracción de humo de sílice, y por +1 punto de aditivo; estimaciones lineales descriptivas, sin incertidumbre):
+| Modelo | a/l | Aditivo | Fibra | Humo de sílice |
+|---|---|---|---|---|
+| Solo aditivo | | +0.13 | | |
+| a/l y aditivo | -17.64 | +1.08 | | |
+| a/l, aditivo, fibra y humo | -24.28 | -0.57 | +16.5 | +7.64 |
+
+Sensibilidad a la fracción k de agua supuesta en el aditivo (a/l efectivo = (agua + k x aditivo) / ligante; modelo completo): coeficiente del aditivo -0.57 (k=0), +0.16 (0.3), +0.65 (0.5), +1.13 (0.7); a/l efectivo -24.28 en las cuatro.
+
+## Expectativas escritas antes de ver los resultados
+1. Aditivo contra ligante, mediana menor que -0.3: se cumple (-0.78).
+2. Coeficiente de a/l negativo y del aditivo entre -2 y +1 MPa por punto: se cumple en el modelo completo (-24.28 y -0.57); en el de dos variables el aditivo es +1.08.
+3. El coeficiente del aditivo sube hacia cero al subir la fracción de agua: se cumple, pero la prueba estaba mal diseñada. El a/l efectivo es a/l mas 0.1 x k x (aditivo en %), así que el coeficiente cambia siempre en 0.1 x k x 24.28 = 2.43 x k. Es una identidad algebraica y no aporta evidencia sobre la hipótesis 2.
+
+## Lectura
+- Hipótesis 1 (razones con denominador compartido): respaldada. Dentro del estudio, a/l y el aditivo en porcentaje bajan ambos al subir el ligante (-0.94 y -0.78), por lo que se correlacionan entre sí (+0.51); las masas crudas de aditivo y agua casi no se relacionan (+0.11).
+- El coeficiente del aditivo cambia de signo según los controles (+0.13, +1.08, -0.57): no está identificado con estos datos. El -0.57 equivale a unos -3.4 MPa en el rango del barrido (0.64 a 6.61 puntos), más de tres veces menos que los -10.8 MPa del modelo; no se conoce la causa de la diferencia.
+- Hipótesis 2 (agua oculta): no se contrasta con este diseño. El punto de equilibrio es k de 0.23: con más de ese 23 % de agua en la masa del aditivo, su efecto interno dejaría de ser negativo. Compatible con la hipótesis, no una prueba; el contenido de agua de los aditivos no está en el dataset.
+- Otros efectos parciales de la regresión: fibra +16.5 por +0.1 (unos +24.8 para 0.15, cerca del +26.4 del barrido del modelo y por debajo del +32 observado dentro del estudio); humo de sílice +7.64 por +0.1 (la correlación interna simple era casi nula: 0.03; el efecto aparece al controlar por a/l y fibra).
+- Decisión: el modelo no se modifica. En la app y el README el aditivo no se presenta como "más aditivo baja la resistencia".
+
+## Límites
+- Regresión lineal descriptiva, sin intervalos, sobre estudios con variación suficiente de las variables.
+- a/l y aditivo en porcentaje comparten el denominador y no se pueden separar bien.
+- Todo es del entrenamiento; la prueba ya se abrió y no se usa para interpretar.
