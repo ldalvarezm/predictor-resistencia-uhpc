@@ -86,3 +86,130 @@ def entradas_a_matriz(e, columnas):
 
 def predecir(modelo, e, columnas):
     return modelo.predict(entradas_a_matriz(e, columnas))
+
+EDADES_REF = [1, 3, 7, 14, 21, 28, 56, 90]
+MIN_ESTUDIOS = 5
+UMBRAL_AL_ALTO = 0.30
+MASA_MIN, MASA_MAX = 2000.0, 2800.0
+GRUPOS_MASA = ["cemento", "humo_silice", "ceniza", "escoria", "otras_puzolanas",
+               "finos_inertes", "arena", "agua", "aditivo"]
+
+
+def entradas_desde_tabla(T):
+    """Reconstruye las entradas de un usuario a partir de la tabla limpia
+    (para probar la app con datos reales)."""
+    puz = ["metacaolin", "cascarilla_arroz", "vidrio", "nanosilice"]
+    finos = ["caliza", "cuarzo", "filler", "nano_caco3", "nano_al2o3", "nano_tio2"]
+    return pd.DataFrame({
+        "cemento": T["cemento"], "humo_silice": T["humo_silice"], "ceniza": T["ceniza"],
+        "escoria": T["escoria_total"], "otras_puzolanas": T[puz].sum(axis=1),
+        "finos_inertes": T[finos].sum(axis=1), "arena": T["arena"], "agua": T["agua"],
+        "aditivo": T["sp"], "fibra_tipo": T["fibra_clase"], "fibra_kg_m3": T["fibra_kg_m3"],
+        "fibra_largo_mm": T["fibra_largo_mm"], "fibra_diam_mm": T["fibra_diam_mm"],
+        "fibra_resist_MPa": T["fibra_resist_MPa"], "curado_familia": T["curado_familia"],
+        "curado_T_C": T["curado_T_C"], "curado_humedad_pct": T["curado_humedad_pct"],
+        "curado_presion_MPa": T["curado_presion_MPa"], "probeta_forma": T["probeta_forma"],
+        "probeta_a_mm": T["probeta_a_mm"], "probeta_h_mm": T["probeta_h_mm"],
+        "edad_d": T["edad_d"]}).reset_index(drop=True)
+
+
+def masa_total(e):
+    """Suma de las cantidades de entrada (kg/m3), incluida la fibra si hay."""
+    e = e.reset_index(drop=True)
+    m = e[GRUPOS_MASA].apply(pd.to_numeric, errors="coerce").sum(axis=1, min_count=1)
+    con_fibra = (e["fibra_tipo"].astype("string") != "sin_fibra").fillna(False).to_numpy(bool)
+    fib = pd.to_numeric(e["fibra_kg_m3"], errors="coerce").where(con_fibra, 0.0)
+    return m + fib.fillna(0.0)
+
+
+def calcular_rangos(L, X):
+    """Rangos de advertencia con los pares de entrenamiento del modelo de la app.
+    L: tabla larga; X: matriz del modelo alineada con L."""
+    L = L.reset_index(drop=True)
+    X = X.reset_index(drop=True)
+    al = X["a_l"].dropna()
+    acero = X.loc[X["fibra_grupo_acero"] == 1.0, "fibra_lig"].dropna()
+    rangos = {"pares": int(len(L)), "estudios": int(L["estudio_id"].nunique()),
+              "a_l_p2_5": float(al.quantile(0.025)), "a_l_p97_5": float(al.quantile(0.975)),
+              "fibra_lig_acero_p95": float(acero.quantile(0.95)),
+              "edad_min": float(L["edad_d"].min()), "edad_max": float(L["edad_d"].max()),
+              "curado": {}}
+    for fam in FAMILIAS_CURADO:
+        s = L[L["curado_familia"] == fam]
+        t = s["curado_T_C"].dropna()
+        rangos["curado"][fam] = {
+            "temperatura": [float(t.min()), float(t.max())] if len(t) else None,
+            "edades": {str(int(ed)): {"pares": int(len(g)), "estudios": int(g["estudio_id"].nunique())}
+                       for ed, g in s.groupby("edad_d")}}
+    return rangos
+
+def _edades_con_datos(rangos, fam):
+    d = rangos["curado"][fam]["edades"]
+    return sorted(int(k) for k, v in d.items() if v["estudios"] > 0)
+
+
+def _aviso_curado_edad(rangos, fam, edad):
+    """Aviso si el curado y la edad tienen pocos estudios. Interpolar entre dos
+    edades con datos no genera aviso si ambas tienen suficientes estudios."""
+    d = rangos["curado"][fam]["edades"]
+    ed = _edades_con_datos(rangos, fam)
+    if not ed:
+        return f"Curado {fam}: sin datos; la predicción es una extrapolación del modelo."
+    if edad < ed[0] or edad > ed[-1]:
+        return (f"Curado {fam}: solo hay datos de {ed[0]} a {ed[-1]} días; "
+                "la predicción es una extrapolación del modelo.")
+    lo = max(t for t in ed if t <= edad)
+    hi = min(t for t in ed if t >= edad)
+    n_lo, n_hi = d[str(lo)]["estudios"], d[str(hi)]["estudios"]
+    if min(n_lo, n_hi) < MIN_ESTUDIOS:
+        ref, n = (lo, n_lo) if n_lo <= n_hi else (hi, n_hi)
+        return (f"Curado {fam} cerca de {ref} días: solo {n} estudios con datos; "
+                "la predicción es poco fiable.")
+    return None
+
+
+def advertencias(e, rangos, columnas):
+    """Para cada fila de entradas, una lista de (código, mensaje)."""
+    e = e.reset_index(drop=True)
+    X = entradas_a_matriz(e, columnas)
+    masa = masa_total(e)
+    salida = []
+    for i in range(len(e)):
+        f, x, av = e.iloc[i], X.iloc[i], []
+        al = x["a_l"]
+        if pd.notna(al):
+            if al > UMBRAL_AL_ALTO:
+                av.append(("a_l_alto", f"Agua/ligante = {al:.2f}, mayor que {UMBRAL_AL_ALTO}: "
+                           "el modelo vio muy pocas mezclas así y no son UHPC típicos."))
+            elif al < rangos["a_l_p2_5"] or al > rangos["a_l_p97_5"]:
+                av.append(("a_l_fuera", f"Agua/ligante = {al:.2f}, fuera del rango habitual de los datos "
+                           f"({rangos['a_l_p2_5']:.2f} a {rangos['a_l_p97_5']:.2f}): predicción menos fiable."))
+        fl = x["fibra_lig"]
+        if str(f["fibra_tipo"]) == "acero" and pd.notna(fl) and fl > rangos["fibra_lig_acero_p95"]:
+            av.append(("fibra_alta", f"Fibra de acero / ligante = {fl:.2f}, por encima de "
+                       f"{rangos['fibra_lig_acero_p95']:.2f}: el modelo no extrapola, más fibra no subirá la predicción."))
+        m = masa.iloc[i]
+        if pd.notna(m) and not (MASA_MIN <= m <= MASA_MAX):
+            av.append(("masa", f"Masa total = {m:.0f} kg/m3, fuera de {MASA_MIN:.0f} a {MASA_MAX:.0f}: "
+                       "puede indicar unidades equivocadas o una mezcla atípica; revisa las cantidades."))
+        edad = pd.to_numeric(f["edad_d"], errors="coerce")
+        fam = f["curado_familia"]
+        fam_ok = isinstance(fam, str) and fam in rangos["curado"]
+        if pd.isna(edad) or edad <= 0:
+            av.append(("edad_invalida", "La edad debe ser un número mayor que 0."))
+        else:
+            if edad < rangos["edad_min"] or edad > rangos["edad_max"]:
+                av.append(("edad_fuera", f"Edad de {edad:g} días fuera del rango de los datos "
+                           f"({rangos['edad_min']:g} a {rangos['edad_max']:g} días)."))
+            if fam_ok:
+                msg = _aviso_curado_edad(rangos, fam, float(edad))
+                if msg:
+                    av.append(("curado_edad_pocos", msg))
+        T = pd.to_numeric(f["curado_T_C"], errors="coerce")
+        if fam_ok and pd.notna(T):
+            tr = rangos["curado"][fam]["temperatura"]
+            if tr and not (tr[0] <= T <= tr[1]):
+                av.append(("temperatura_fuera", f"Temperatura de {T:g} °C fuera de lo visto en curado {fam} "
+                           f"({tr[0]:g} a {tr[1]:g} °C)."))
+        salida.append(av)
+    return salida
