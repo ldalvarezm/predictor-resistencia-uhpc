@@ -2,7 +2,7 @@ import numpy as np
 import pandas as pd
 
 from src.variables import agregar_variables
-from src.validacion import _columnas_xgb
+from src.matriz import columnas_xgb
 
 COLUMNAS_ENTRADA = [
     "cemento", "humo_silice", "ceniza", "escoria", "otras_puzolanas", "finos_inertes",
@@ -77,7 +77,7 @@ def entradas_a_matriz(e, columnas):
     """Las columnas del modelo, en su orden, calculadas con las mismas funciones
     que el entrenamiento (agregar_variables y la matriz de modelo)."""
     va = agregar_variables(_tabla_limpia(e))
-    X = _columnas_xgb(va)
+    X = columnas_xgb(va)
     faltan = [c for c in columnas if c not in X.columns]
     if faltan:
         raise ValueError(f"Columnas del modelo que no se pudieron construir: {faltan}")
@@ -213,3 +213,11 @@ def advertencias(e, rangos, columnas):
                            f"({tr[0]:g} a {tr[1]:g} °C)."))
         salida.append(av)
     return salida
+
+
+def predecir_booster(booster, e, columnas):
+    """Predice con un xgboost.Booster (no necesita scikit-learn), con la misma
+    matriz que el modelo del entrenamiento."""
+    import xgboost as xgb
+    X = entradas_a_matriz(e, columnas)
+    return booster.predict(xgb.DMatrix(X))
