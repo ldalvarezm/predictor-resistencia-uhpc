@@ -50,7 +50,7 @@ def num(etiqueta, valor, clave, minimo=0.0, maximo=None, paso=1.0, formato="%.1f
 
 st.title("Predictor de resistencia a compresión de UHPC")
 st.caption("Proyecto de ciencia de datos aplicada a ingeniería civil. Modelo XGBoost entrenado con "
-           "mezclas de 168 publicaciones. Herramienta de apoyo: no sustituye ensayos de laboratorio.")
+           "mezclas de 166 publicaciones. Herramienta de apoyo: no sustituye ensayos de laboratorio.")
 
 izq, der = st.columns([3, 2], gap="large")
 
@@ -140,12 +140,14 @@ with der:
 
     st.subheader("Resultado")
     st.metric("Resistencia a compresión predicha", f"{pred:.0f} MPa")
+    if avisos or tipo in MEZCLAS_FIBRA_RARA:
+        st.caption("Predicción poco fiable: revisa las advertencias de más abajo antes de usar este valor.")
     st.caption("Error típico para una mezcla de un estudio nuevo: unos 25 MPa (unos 30 MPa a 28 días). "
                "Úsalo sobre todo para comparar alternativas entre sí.")
     m1, m2, m3 = st.columns(3)
     m1.metric("Agua/ligante", f"{al:.3f}")
     m2.metric("Fibra/ligante", f"{fl:.3f}")
-    m3.metric("Masa total", f"{masa:.0f} kg/m³")
+    m3.metric("Masa total (kg/m³)", f"{masa:.0f}")
 
     if tipo in MEZCLAS_FIBRA_RARA:
         st.warning(f"Fibra de {ETQ_FIBRA[tipo].lower()}: en los datos hay solo {MEZCLAS_FIBRA_RARA[tipo]} "
@@ -199,4 +201,5 @@ DOI 10.17632/czb7ww5pkz.2. Licencia CC BY 4.0. 2188 mezclas de 168 publicaciones
 - El aditivo es un dato de entrada, pero su efecto no está identificado: no se interpreta como «más aditivo, menos resistencia».
 - Los estudios reportan las cantidades con criterios distintos; por eso el modelo usa sobre todo razones (agua/ligante y fracciones).
 - El 17.8 % de las mezclas de los propios datos dispara al menos una advertencia.
+- El modelo trabaja con razones: al cambiar un componente sin tocar los demás cambian a la vez el agua/ligante, la fibra/ligante y otras, y el resultado puede ser contraintuitivo (en la mezcla inicial, bajar el cemento de 800 a 700 kg/m³ sube la predicción unos 2 MPa). No significa que menos cemento sea mejor.
 """)

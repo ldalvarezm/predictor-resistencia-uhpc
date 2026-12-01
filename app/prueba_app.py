@@ -105,5 +105,21 @@ comprobar("5. sin excepciones", len(at.exception) == 0, [x.value for x in at.exc
 comprobar("5. diferencia respecto de la referencia", etq.get("Diferencia respecto de la referencia") == esperado,
           f"app {etq.get('Diferencia respecto de la referencia')} | esperado {esperado}")
 
+# 6. Etiqueta de masa y aviso de poca fiabilidad
+at = nueva()
+etq = {m.label: m.value for m in at.metric}
+comprobar("6. masa total con la unidad en la etiqueta", etq.get("Masa total (kg/m³)") == "2566",
+          etq.get("Masa total (kg/m³)"))
+comprobar("6. sin aviso de poca fiabilidad con los valores iniciales",
+          not any("poco fiable" in c.value for c in at.caption))
+
+# 7. Agua 301: advertencia con tres decimales y aviso de poca fiabilidad
+at = nueva()
+at.number_input(key="agua").set_value(301.0)
+at.run()
+comprobar("7. una advertencia con a/l 0.301 y aviso de poca fiabilidad",
+          len(at.warning) == 1 and "0.301" in at.warning[0].value
+          and any("poco fiable" in c.value for c in at.caption),
+          at.warning[0].value if len(at.warning) else "sin advertencias")
 print("\nRESULTADO:", "todo correcto" if not fallos else f"fallaron {len(fallos)}: {fallos}")
 sys.exit(1 if fallos else 0)

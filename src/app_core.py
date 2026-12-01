@@ -179,15 +179,15 @@ def advertencias(e, rangos, columnas):
         al = x["a_l"]
         if pd.notna(al):
             if al > UMBRAL_AL_ALTO:
-                av.append(("a_l_alto", f"Agua/ligante = {al:.2f}, mayor que {UMBRAL_AL_ALTO}: "
+                av.append(("a_l_alto", f"Agua/ligante = {al:.3f}, mayor que {UMBRAL_AL_ALTO:.2f}: "
                            "el modelo vio muy pocas mezclas así y no son UHPC típicos."))
             elif al < rangos["a_l_p2_5"] or al > rangos["a_l_p97_5"]:
-                av.append(("a_l_fuera", f"Agua/ligante = {al:.2f}, fuera del rango habitual de los datos "
-                           f"({rangos['a_l_p2_5']:.2f} a {rangos['a_l_p97_5']:.2f}): predicción menos fiable."))
+                av.append(("a_l_fuera", f"Agua/ligante = {al:.3f}, fuera del rango habitual de los datos "
+                           f"({rangos['a_l_p2_5']:.3f} a {rangos['a_l_p97_5']:.3f}): predicción menos fiable."))
         fl = x["fibra_lig"]
         if str(f["fibra_tipo"]) == "acero" and pd.notna(fl) and fl > rangos["fibra_lig_acero_p95"]:
-            av.append(("fibra_alta", f"Fibra de acero / ligante = {fl:.2f}, por encima de "
-                       f"{rangos['fibra_lig_acero_p95']:.2f}: el modelo no extrapola, más fibra no subirá la predicción."))
+            av.append(("fibra_alta", f"Fibra de acero / ligante = {fl:.3f}, por encima de "
+                       f"{rangos['fibra_lig_acero_p95']:.3f}: el modelo no extrapola, más fibra no subirá la predicción."))
         m = masa.iloc[i]
         if pd.notna(m) and not (MASA_MIN <= m <= MASA_MAX):
             av.append(("masa", f"Masa total = {m:.0f} kg/m3, fuera de {MASA_MIN:.0f} a {MASA_MAX:.0f}: "
