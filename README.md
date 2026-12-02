@@ -127,4 +127,4 @@ El código se publica con licencia MIT (`LICENSE`). Los datos tienen su propia l
 
 ## Autor
 
-Luis Daniel Alvarez Medina, ingeniero civil. GitHub: [@ldalvarezm](https://github.com/ldalvarezm).
+Luis Daniel Alvarez Medina, ingeniero civil. GitHub: [@ldalvarezm](https://github.com/ldalvarezm). LinkedIn: [luis-daniel-alvarez-medina](https://www.linkedin.com/in/luis-daniel-alvarez-medina-10a0ab2a2/).
