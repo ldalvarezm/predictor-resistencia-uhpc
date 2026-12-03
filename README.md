@@ -2,6 +2,14 @@
 
 Modelo de aprendizaje automático que estima la resistencia a compresión (MPa) del concreto de ultra alto desempeño a partir de la dosificación, el curado, la edad y la probeta de ensayo. Incluye validación por estudio, interpretación con SHAP y una app de Streamlit. Es el segundo proyecto de una serie de ciencia de datos aplicada a la ingeniería civil; el primero, sobre concreto convencional, está en [predictor-resistencia-concreto](https://github.com/ldalvarezm/predictor-resistencia-concreto) y su app en <https://predictor-concreto.streamlit.app/>.
 
+## App en línea
+
+<https://predictor-uhpc.streamlit.app/>
+
+![App de Streamlit con los valores iniciales](reports/figures/app_01_valores_iniciales.png)
+
+Herramienta de apoyo para comparar alternativas de dosificación: avisa cuando una entrada cae fuera de lo que el modelo vio y no sustituye ensayos de laboratorio.
+
 ## Resultado en una frase
 
 Para una mezcla de un estudio que el modelo no vio, el error típico es de unos 25 MPa (RMSE 25.3 MPa; R² de 0.57 con todas las edades y de 0.21 a 28 días). Sirve para **comparar alternativas entre sí** (dentro de cada estudio ordena bien las mezclas), no para dar un valor absoluto.
@@ -100,7 +108,7 @@ src/            código: carga, limpieza, variables, validación y app
 
 ## Cómo ejecutar la app
 
-Requiere Python 3.13. En PowerShell:
+Para ejecutarla en tu equipo (hay una versión en línea más arriba) hace falta Python 3.13. En PowerShell:
 
 ```powershell
 git clone https://github.com/ldalvarezm/predictor-resistencia-uhpc.git
