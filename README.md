@@ -1,5 +1,7 @@
 ﻿# Predictor de resistencia a compresión de UHPC/UHPFRC
 
+[English version](README.en.md)
+
 Modelo de aprendizaje automático que estima la resistencia a compresión (MPa) del concreto de ultra alto desempeño a partir de la dosificación, el curado, la edad y la probeta de ensayo. Incluye validación por estudio, interpretación con SHAP y una app de Streamlit. Es el segundo proyecto de una serie de ciencia de datos aplicada a la ingeniería civil; el primero, sobre concreto convencional, está en [predictor-resistencia-concreto](https://github.com/ldalvarezm/predictor-resistencia-concreto) y su app en <https://predictor-concreto.streamlit.app/>.
 
 ## App en línea
@@ -136,3 +138,4 @@ El código se publica con licencia MIT (`LICENSE`). Los datos tienen su propia l
 ## Autor
 
 Luis Daniel Alvarez Medina, ingeniero civil. GitHub: [@ldalvarezm](https://github.com/ldalvarezm). LinkedIn: [luis-daniel-alvarez-medina](https://www.linkedin.com/in/luis-daniel-alvarez-medina-10a0ab2a2/).
+
